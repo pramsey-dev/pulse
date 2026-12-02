@@ -3120,6 +3120,7 @@ button.cal-du.late{cursor:pointer}
           <label class="sc-check"><input data-tf="active" type="checkbox"${t.active ? " checked" : ""}> Bookable</label></div>
           <label>Description<input data-tf="description" value="${esc(t.description || "")}" maxlength="600"></label>
           <label>Question on the booking form<input data-tf="question" value="${esc(t.question || "")}" maxlength="200" placeholder="Anything we should know?"></label>
+          <div class="sc-row"><label>Only bookable from<input data-tf="fromDate" type="date" value="${esc(t.fromDate || "")}"></label><label>through<input data-tf="toDate" type="date" value="${esc(t.toDate || "")}"></label><span class="note" style="align-self:end">Leave blank to use your normal booking window.</span></div>
           <div class="sc-link">${t.slug ? `<span class="mono">${esc(schedBase())}/${esc(t.slug)}</span> <button type="button" class="linkbtn" data-sc-copy="${esc(schedBase() + "/" + t.slug)}">Copy</button> · <a href="${esc(schedBase() + "/" + t.slug)}" target="_blank" rel="noopener">Open</a> · ` : `<span class="note">Link is created when you save.</span> · `}<button type="button" class="linkbtn" data-sc-deltype="${i}">Remove</button></div>
         </div>`).join("")}</div>
         <div style="padding:2px 0 8px"><button type="button" class="btn" data-sc-addtype>+ Add meeting type</button></div></section>`;
@@ -4104,7 +4105,7 @@ Rules:
 </script>
 <script>
 (function () {
-  var BUILD = "bff9ed02452";
+  var BUILD = "b15a9695ca9";
   function check() {
     fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.build || v.build === BUILD) return;

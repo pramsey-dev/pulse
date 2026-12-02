@@ -182,6 +182,8 @@ function bkSlotsFor_(cfg, type, fromYmd, toYmd, skip) {
   var minY = bkYmd_(now, tz), maxY = bkYmd_(now + (+s.daysAhead || 60) * 86400000, tz);
   if (fromYmd < minY) fromYmd = minY;
   if (toYmd > maxY) toYmd = maxY;
+  if (type.fromDate && fromYmd < type.fromDate) fromYmd = type.fromDate;
+  if (type.toDate && toYmd > type.toDate) toYmd = type.toDate;
   if (toYmd < fromYmd) return [];
   var fromMs = bkWallToUtc_(fromYmd, '00:00', tz) - 86400000, toMs = bkWallToUtc_(bkAddDays_(toYmd, 1), '00:00', tz) + 86400000;
   var busy = bkBusy_(s, fromMs, toMs, skip && skip.eventId);
@@ -361,7 +363,7 @@ function bkAdminSave(settings, types) {
     var min = Math.round(+t.minutes);
     if (!(min >= 5 && min <= 480)) throw new Error('"' + t.name + '" needs a length between 5 and 480 minutes.');
     return { slug: slug, name: String(t.name).trim(), minutes: min, zoom: ['phil', 'victoria', 'none'].indexOf(t.zoom) >= 0 ? t.zoom : 'phil',
-      active: !!t.active, description: String(t.description || '').slice(0, 600), question: String(t.question || '').slice(0, 200) };
+      active: !!t.active, fromDate: /^\d{4}-\d{2}-\d{2}$/.test(String(t.fromDate || '')) ? String(t.fromDate) : '', toDate: /^\d{4}-\d{2}-\d{2}$/.test(String(t.toDate || '')) ? String(t.toDate) : '', description: String(t.description || '').slice(0, 600), question: String(t.question || '').slice(0, 200) };
   });
   if (!types.length) throw new Error('Keep at least one meeting type.');
   PropertiesService.getScriptProperties().setProperty(BK_PROP, JSON.stringify({ settings: s, types: types }));
