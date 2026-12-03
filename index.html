@@ -1389,7 +1389,9 @@ button.cal-du.late{cursor:pointer}
     fees.forEach(i => { const c = codeOf(i.desc); if (c) (groups[c] = groups[c] || []).push(i); });
     const out = [];
     Object.entries(groups).forEach(([code, L]) => {
-      const E = L.filter(i => /completion|final|close/i.test(i.desc)); let S = L.filter(i => /initiation|deposit/i.test(i.desc)); if (!S.length && L.length === 1 && !E.length) S = L;
+      let E = L.filter(i => /completion|final|close/i.test(i.desc)); let S = L.filter(i => /initiation|deposit/i.test(i.desc)); if (!S.length && L.length === 1 && !E.length) S = L;
+      /* a second "initiation" invoice with the same wording and amount is the balance billed under the old label: it closes the first */
+      { const seen = new Map(); S = S.slice().sort((a,b) => (a.date||"").localeCompare(b.date||"")).filter(s => { const k = lab(s.desc, code) + "|" + s.amount.toFixed(2); if (seen.has(k)) { E = E.concat([s]); seen.delete(k); return false; } seen.set(k, 1); return true; }); }
       const pend = S.length === 1 ? (E.length ? [] : S) : S.filter(s => !E.some(e => lab(e.desc, code) === lab(s.desc, code)));
       pend.filter(s => s.date >= cutoff).forEach(s => {
         const ov = state.overrides.find(o => o.settled && o.code === code && (!o.match || lab(s.desc, code).includes(o.match)));
@@ -4105,7 +4107,7 @@ Rules:
 </script>
 <script>
 (function () {
-  var BUILD = "b15a9695ca9";
+  var BUILD = "b91e4feb6cd";
   function check() {
     fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.build || v.build === BUILD) return;
