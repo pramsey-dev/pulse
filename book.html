@@ -94,7 +94,15 @@ form.f input:focus,form.f textarea:focus,.tzrow select:focus{outline:2px solid v
   const $ = s => document.querySelector(s);
   const app = $("#app");
   const esc = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  /* Meeting types and open times come from Netlify's cached copy (fast); anything that changes a booking goes straight to the scheduler. */
+  async function cached(fn, args) {
+    const q = fn === "bkPubTypes" ? { fn } : { fn, slug: args[0], from: args[1], to: args[2] };
+    const r = await fetch("/api/bk?" + new URLSearchParams(q), { signal: AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined });
+    const j = await r.json(); if (!j.ok) throw new Error(j.error || "Something went wrong.");
+    return j.result;
+  }
   async function call(fn, ...args) {
+    if (fn === "bkPubTypes" || (fn === "bkPubSlots" && !args[3])) { try { return await cached(fn, args); } catch (e) {} }
     let r;
     try { r = await fetch(API, { method: "POST", body: JSON.stringify({ fn, args }) }); }
     catch (e) { throw new Error("Couldn't reach the scheduler. Check your connection and try again."); }
