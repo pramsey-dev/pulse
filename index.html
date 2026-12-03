@@ -2019,8 +2019,9 @@ button.cal-du.late{cursor:pointer}
   }
   /* ---------- Due dates: open work items (Planned / In progress) with a date, shown as a to-do overview and on the calendar ---------- */
   async function dueSave(it) {
-    await gs("saveItem", { id: it._id, client: it.client, title: it.title, date: calKey(new Date()), kind: it.kind, ws: it.ws, status: "done", scopeRef: it.scopeRef || "", note: it.note || "", files: it.files || "", internal: !!it.internal, due: it.due || "" }, "done");
-    await load();
+    const body = { id: it._id, client: it.client, title: it.title, date: calKey(new Date()), kind: it.kind, ws: it.ws, status: "done", scopeRef: it.scopeRef || "", note: it.note || "", files: it.files || "", internal: !!it.internal, due: it.due || "" };
+    await gs("saveItem", body, "done");
+    localItem_(body); load();
   }
   const DUE = { busy: {}, err: "", fold: (() => { try { return JSON.parse(localStorage.getItem("pulse.todoFold") || "null") || { later: true }; } catch (e) { return { later: true }; } })() };
   const dueFoldSave = () => { try { localStorage.setItem("pulse.todoFold", JSON.stringify(DUE.fold)); } catch (e) {} };
@@ -3993,13 +3994,24 @@ Rules:
     render();
   }
 
+  /* Show a save right away, then refresh from the Sheet in the background. */
+  function localItem_(body, remove) {
+    const id = body && body.id;
+    if (remove) state.items = state.items.filter(i => i._id !== id);
+    else if (id) { const it = state.items.find(i => i._id === id); if (it) Object.assign(it, body, { _id: id }); }
+    else state.items = state.items.concat([Object.assign({}, body, { _id: "tmp-" + Date.now() })]);
+    try { render(); } catch (e) {}
+  }
+  const LOADQ = { seq: 0 };
   async function load(force) {
+    const seq = ++LOADQ.seq;
     let shown = false;
     if (force !== true && !state.clients.length) {
       try { const saved = store.get("pulse.token") && JSON.parse(store.get("pulse.hub") || "null"); if (saved && saved.clients) { applyData_(saved); shown = true; } } catch (e) {}
     }
     try {
       const d = await gs("getHubData", force === true);
+      if (seq !== LOADQ.seq) return;
       applyData_(d);
       store.set("pulse.hub", JSON.stringify(d));
       intelLoad();
@@ -4020,7 +4032,7 @@ Rules:
       internal: $("#f-internal").checked, due: $("#f-due").value || ""
     };
     const btn = e.submitter; if (btn) btn.disabled = true;
-    try { await gs("saveItem", body); $("#itemDlg").close(); await load(); }
+    try { await gs("saveItem", body); $("#itemDlg").close(); localItem_(body); load(); }
     catch (err) { $("#itemErr").hidden = false; $("#itemErr").textContent = "Couldn't save to the Sheet. " + (err && err.message ? err.message : "Try again."); }
     finally { if (btn) btn.disabled = false; }
   }
@@ -4028,7 +4040,7 @@ Rules:
   async function deleteItem() {
     const b = $("#deleteItem");
     if (b.textContent === "Delete") { b.textContent = "Tap again to delete"; return; }
-    try { await gs("deleteItem", state.editing._id); $("#itemDlg").close(); await load(); }
+    try { const gone = state.editing._id; await gs("deleteItem", gone); $("#itemDlg").close(); localItem_({ id: gone }, true); load(); }
     catch { $("#itemErr").hidden = false; $("#itemErr").textContent = "Couldn't delete. Try again."; }
   }
 
@@ -4107,7 +4119,7 @@ Rules:
 </script>
 <script>
 (function () {
-  var BUILD = "b91e4feb6cd";
+  var BUILD = "b7501578fd7";
   function check() {
     fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
       if (!v || !v.build || v.build === BUILD) return;
